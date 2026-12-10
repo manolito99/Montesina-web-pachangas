@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { findFriendship } from "@/lib/friends";
 import { sendPushToUsers } from "@/lib/services/push";
 
-const userSelect = { id: true, name: true, level: true, gender: true, image: true } as const;
+const userSelect = { id: true, name: true, level: true, gender: true, image: true, side: true } as const;
 
 async function getUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);

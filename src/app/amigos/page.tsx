@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { MobileTabs } from "@/components/layout/mobile-tabs";
 import { Avatar } from "@/components/ui/avatar";
 import { LevelBalls } from "@/components/ui/level-balls";
+import { SideChip, type PlaySide } from "@/components/ui/side-chip";
 
 interface FriendUser {
   id: string;
@@ -15,6 +16,7 @@ interface FriendUser {
   level: number;
   gender: "MALE" | "FEMALE";
   image: string | null;
+  side?: PlaySide | null;
 }
 
 interface Entry {
@@ -269,14 +271,13 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 function UserRow({ user, children }: { user: FriendUser; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 border-b border-muted/30 bg-paper/60 px-3 py-2.5 last:border-b-0">
-      {user.image ? (
-        <img src={user.image} alt="" className="h-8 w-8 rounded-full border-[1.2px] border-ink object-cover" />
-      ) : (
-        <Avatar label={initial(user.name)} size={32} />
-      )}
+      <Avatar src={user.image} label={initial(user.name)} size={40} />
       <div className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-ink">{user.name ?? "Sin nombre"}</span>
-        <LevelBalls value={user.level} size={8} />
+        <span className="mt-0.5 flex items-center gap-2">
+          <LevelBalls value={user.level} size={8} />
+          <SideChip side={user.side} />
+        </span>
       </div>
       {children}
     </div>

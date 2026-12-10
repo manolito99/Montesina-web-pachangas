@@ -88,6 +88,7 @@ src/
 │   │   └── nuevo/page.tsx                  # Wizard 4 pasos crear torneo
 │   ├── reservas/page.tsx                   # OCULTO en nav
 │   ├── perfil/page.tsx                     # Perfil + stats + selector de tamaño de texto
+│   ├── perfil/editar/page.tsx              # Editar perfil: foto, nombre, lado, nivel, género
 │   ├── amigos/page.tsx                     # Buscar jugadores, solicitudes, lista de amigos
 │   ├── notificaciones/page.tsx             # Push manager + preferencias + guía instalación
 │   ├── stats/page.tsx                      # Panel admin (solo nolomanolo990@gmail.com)
@@ -113,7 +114,9 @@ src/
 │       │       ├── matches/[matchId]/route.ts # PUT meter resultado (respeta freeScoring)
 │       │       └── finish/route.ts         # POST finalizar
 │       ├── courts/route.ts                 # GET listar, POST crear personalizada
-│       ├── profile/route.ts                # GET perfil + stats, PUT actualizar género/nivel
+│       ├── profile/route.ts                # GET perfil + stats, PUT parcial (name/gender/level/side)
+│       ├── profile/avatar/route.ts         # POST subir foto (data URL, valida firma, ≤300KB), DELETE quitar
+│       ├── users/[id]/avatar/route.ts      # GET servir foto (público, caché immutable por ?v=)
 │       ├── users/search/route.ts           # GET buscar usuarios (amigos primero, con isFriend)
 │       ├── friends/route.ts                # GET amigos+solicitudes, POST enviar (auto-acepta si era recíproca)
 │       ├── friends/[id]/route.ts           # PUT aceptar (solo destinatario), DELETE rechazar/cancelar/quitar
@@ -171,7 +174,8 @@ scripts/
 
 | Modelo | Descripción |
 |--------|-------------|
-| `User` | Socios. name, email, password (nullable para Google), gender, level, profileCompleted, image. |
+| `User` | Socios. name, email, password (nullable para Google), gender, level, **side** (DERECHA/REVES/AMBOS, opcional), profileCompleted, image. |
+| `UserAvatar` | Foto subida (bytes JPEG ~256px). `User.image` apunta a `/api/users/[id]/avatar?v=<ts>`. |
 | `Account`, `Session` | NextAuth. |
 | `Pachanga` | Partidos. category (M/F/X), date, duration, court, levelMin-Max, price, status. |
 | `Participation` | User↔Pachanga. Status: CONFIRMED / WAITLIST / CANCELLED. reminderSentAt evita duplicados. |
@@ -330,6 +334,15 @@ Nadie descansa dos rondas seguidas. Verificado con 12/2/6, 21/3/8 y 80/20/40.
 - Cualquier usuario: ver detalle, clasificación, rondas
 - Admin (`nolomanolo990@gmail.com`): override total — puede borrar/gestionar cualquier torneo en cualquier estado
 
+## Perfil: foto y lado de juego
+
+- `/perfil/editar` (botón en el perfil): foto, nombre, lado (Derecha / Revés / Ambos), nivel, género. Cubre el antiguo pendiente "Editar perfil".
+- La foto se recorta en cuadrado y se reduce a 256px JPEG **en el navegador** antes de subirla, y se guarda en la DB (`UserAvatar`), sin volúmenes ni almacenamiento externo. Los usuarios de Google tienen su foto de Google hasta que suban otra.
+- `Avatar` acepta `src` (foto) y cae a la inicial si no hay. `SideChip`/`SidePicker` en `components/ui/side-chip.tsx`.
+- Foto + lado salen en el buscador, amigos, jugadores y lista de espera de pachanga, selector de amigos y torneos. Así se distingue a dos "Diego".
+- Tras editar, el cliente llama a `useSession().update()` y el callback `jwt` (trigger "update") recarga nombre, foto y género en el token.
+- **Ojo**: en `/perfil/editar` el perfil se carga una sola vez (`loadedRef`); si no, el `update()` tras subir la foto recargaba el formulario y pisaba lo no guardado.
+
 ## Editar pachanga
 
 - Botón **"✏️ Editar pachanga"** en el detalle (organizador o admin) → modal `src/components/features/edit-pachanga-modal.tsx` → `PUT /api/pachangas/[id]`.
@@ -415,7 +428,6 @@ Solo accesible para `nolomanolo990@gmail.com` (validado con `isAdmin(email)`):
 
 ## Qué falta por hacer
 
-- **Editar perfil**: página `/perfil/editar` para cambiar nivel, género, nombre.
 - **Comunidad**: la ruta `/comunidad` del nav no tiene página.
 - **Tests automatizados**: ampliar suite Playwright (de momento chat + amigos/privadas) al resto de flujos (apuntarse, torneos, push prefs).
 - **Chat realtime**: el chat usa polling cada 5s; migrar a WebSocket/SSE si el tráfico crece.

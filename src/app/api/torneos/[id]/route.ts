@@ -13,7 +13,7 @@ export async function GET(
     include: {
       organizer: { select: { id: true, name: true } },
       players: {
-        include: { user: { select: { id: true, name: true, level: true, gender: true, image: true } } },
+        include: { user: { select: { id: true, name: true, level: true, gender: true, image: true, side: true } } },
         orderBy: [{ active: "desc" }, { totalPoints: "desc" }],
       },
       rounds: {

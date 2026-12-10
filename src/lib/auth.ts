@@ -49,9 +49,22 @@ export const authOptions: NextAuthOptions = {
       : []),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
+      }
+      // Tras editar el perfil (nombre, foto, género) el cliente llama a
+      // useSession().update() → refrescamos el token desde la DB.
+      if (trigger === "update" && token.id) {
+        const u = await db.user.findUnique({
+          where: { id: token.id as string },
+          select: { name: true, image: true, gender: true },
+        });
+        if (u) {
+          token.name = u.name;
+          token.picture = u.image;
+          token.gender = u.gender;
+        }
       }
       // Carry gender on the token so client components can show
       // gender-appropriate UI without an extra fetch.

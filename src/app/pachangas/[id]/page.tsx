@@ -15,6 +15,7 @@ import { NeoCard } from "@/components/ui/neo-card";
 import { StatBox } from "@/components/ui/stat-box";
 import { ChatMessage } from "@/components/ui/chat-message";
 import { cn } from "@/lib/utils";
+import { SideChip, type PlaySide } from "@/components/ui/side-chip";
 import { isAdmin } from "@/lib/admin";
 import { EditPachangaModal } from "@/components/features/edit-pachanga-modal";
 
@@ -40,7 +41,7 @@ interface Participation {
   guestName: string | null;
   status: "CONFIRMED" | "WAITLIST" | "CANCELLED";
   position: number | null;
-  user: (UserBasic & { gender: "MALE" | "FEMALE" }) | null;
+  user: (UserBasic & { gender: "MALE" | "FEMALE"; image?: string | null; side?: PlaySide | null }) | null;
 }
 
 // Display helpers para soportar tanto usuarios registrados como externos (guests)
@@ -922,6 +923,7 @@ function MixedBalanceCard({
             {males.map((p) => (
               <Avatar
                 key={p.id}
+                src={p.user?.image}
                 label={initial(pName(p))}
                 size={28}
                 lime={isCompleto}
@@ -940,6 +942,7 @@ function MixedBalanceCard({
             {females.map((p) => (
               <Avatar
                 key={p.id}
+                src={p.user?.image}
                 label={initial(pName(p))}
                 size={28}
                 lime={isCompleto}
@@ -1213,14 +1216,14 @@ function PlayersSection({
   const [guestName, setGuestName] = useState("");
   const [friendPicker, setFriendPicker] = useState(false);
   const [friends, setFriends] = useState<
-    { id: string; name: string | null; level: number; gender: "MALE" | "FEMALE" }[] | null
+    { id: string; name: string | null; level: number; gender: "MALE" | "FEMALE"; image?: string | null; side?: PlaySide | null }[] | null
   >(null);
 
   useEffect(() => {
     if (!friendPicker || friends !== null) return;
     fetch("/api/friends")
       .then((r) => (r.ok ? r.json() : { friends: [] }))
-      .then((d: { friends: { user: { id: string; name: string | null; level: number; gender: "MALE" | "FEMALE" } }[] }) =>
+      .then((d: { friends: { user: { id: string; name: string | null; level: number; gender: "MALE" | "FEMALE"; image?: string | null; side?: PlaySide | null } }[] }) =>
         setFriends(d.friends.map((f) => f.user)),
       )
       .catch(() => setFriends([]));
@@ -1268,6 +1271,7 @@ function PlayersSection({
                 {idx + 1}
               </span>
               <Avatar
+                src={p.user?.image}
                 label={initial(pName(p))}
                 size={28}
                 lime={isCompleto}
@@ -1276,6 +1280,7 @@ function PlayersSection({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 truncate">
                   <span className="truncate text-sm font-bold text-ink">{pName(p)}</span>
+                  <SideChip side={p.user?.side} />
                   {isGuest(p) && (
                     <span className="shrink-0 rounded bg-fill-alt px-1.5 py-px text-[9px] font-bold uppercase tracking-widest2 text-muted">
                       Externo
@@ -1359,8 +1364,9 @@ function PlayersSection({
                       onClick={() => onAddFriend(f.id)}
                       className="flex w-full items-center gap-2 rounded px-1 py-1.5 text-left hover:bg-lime-soft/60 disabled:opacity-50"
                     >
-                      <Avatar label={initial(f.name ?? "?")} size={24} />
+                      <Avatar src={f.image} label={initial(f.name ?? "?")} size={24} />
                       <span className="flex-1 truncate text-xs font-bold text-ink">{f.name}</span>
+                      <SideChip side={f.side} />
                       <LevelBalls value={f.level} size={7} />
                       <span className="text-xs font-semibold text-lime-deep">+</span>
                     </button>
@@ -1463,10 +1469,11 @@ function WaitlistSection({
               <span className="w-5 text-center font-hand text-xs text-muted">
                 {entry.position ?? idx + 1}
               </span>
-              <Avatar label={initial(pName(entry))} size={28} dashed={isGuest(entry)} />
+              <Avatar src={entry.user?.image} label={initial(pName(entry))} size={28} dashed={isGuest(entry)} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 truncate">
                   <span className="truncate text-sm font-bold text-ink">{pName(entry)}</span>
+                  <SideChip side={entry.user?.side} />
                   {isGuest(entry) && (
                     <span className="shrink-0 rounded bg-fill-alt px-1.5 py-px text-[9px] font-bold uppercase tracking-widest2 text-muted">
                       Externo

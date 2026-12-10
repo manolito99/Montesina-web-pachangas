@@ -59,6 +59,8 @@ model User {
   gender           Gender    @default(MALE)
   level            Int       @default(3)
   profileCompleted Boolean   @default(false) @map("profile_completed")
+  // Lado de la pista en el que juega (opcional)
+  side             PlaySide?
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
@@ -74,6 +76,7 @@ model User {
   tournamentPlayers    TournamentPlayer[]
   friendRequestsSent     Friendship[]     @relation("friendRequester")
   friendRequestsReceived Friendship[]     @relation("friendAddressee")
+  avatar                 UserAvatar?
 
   @@map("users")
 }
@@ -81,6 +84,25 @@ model User {
 enum Gender {
   MALE
   FEMALE
+}
+
+enum PlaySide {
+  DERECHA
+  REVES
+  AMBOS
+}
+
+// Foto de perfil subida por el usuario (JPEG ~256px, unas decenas de KB).
+// Se sirve en /api/users/[id]/avatar y User.image apunta ahí con ?v=<timestamp>
+// para que la caché del navegador se invalide al cambiarla.
+model UserAvatar {
+  userId    String   @id @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mime      String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_avatars")
 }
 
 // ─── Pachangas ───────────────────────────────────────────

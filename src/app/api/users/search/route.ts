@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     name: { contains: q, mode: "insensitive" as const },
     ...(gender === "MALE" || gender === "FEMALE" ? { gender: gender as "MALE" | "FEMALE" } : {}),
   };
-  const select = { id: true, name: true, level: true, gender: true, image: true };
+  const select = { id: true, name: true, level: true, gender: true, image: true, side: true };
 
   const friendIds = await getFriendIds(userId);
   const [friends, others] = await Promise.all([

@@ -14,6 +14,7 @@ import { NeoButton } from "@/components/ui/neo-button";
 import { NeoCard } from "@/components/ui/neo-card";
 import { StatBox } from "@/components/ui/stat-box";
 import { cn } from "@/lib/utils";
+import { SideChip, type PlaySide } from "@/components/ui/side-chip";
 import { isAdmin } from "@/lib/admin";
 import { TournamentPlanner, type SchedulePayload } from "@/components/features/tournament-planner";
 
@@ -41,7 +42,7 @@ interface TournamentData {
     id: string;
     totalPoints: number;
     active: boolean;
-    user: { id: string; name: string; level: number; gender: string };
+    user: { id: string; name: string; level: number; gender: string; image?: string | null; side?: PlaySide | null };
   }[];
   rounds: {
     id: string;
@@ -663,12 +664,15 @@ function LeaderboardTab({
               >
                 {position}
               </span>
-              <Avatar label={initial(player.user.name)} size={28} />
+              <Avatar src={player.user.image} label={initial(player.user.name)} size={28} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-bold text-ink">
                   {player.user.name}
                 </div>
-                <LevelBalls value={player.user.level} size={8} />
+                <span className="flex items-center gap-2">
+                  <LevelBalls value={player.user.level} size={8} />
+                  <SideChip side={player.user.side} />
+                </span>
               </div>
               <span className="text-base font-extrabold text-ink">
                 {player.totalPoints}
@@ -1153,6 +1157,8 @@ interface SearchablePlayer {
   level: number;
   gender: string;
   isFriend?: boolean;
+  image?: string | null;
+  side?: PlaySide | null;
 }
 
 function AddPlayersSection({
@@ -1252,8 +1258,9 @@ function AddPlayersSection({
               onClick={() => handleAddUser(u.id)}
               className="flex w-full items-center gap-2 border-b border-muted/30 px-2 py-2 text-left hover:bg-lime-soft/40 last:border-b-0 disabled:opacity-50"
             >
-              <Avatar label={u.name.charAt(0).toUpperCase()} size={24} />
+              <Avatar src={u.image} label={u.name.charAt(0).toUpperCase()} size={28} />
               <span className="flex-1 truncate text-xs font-bold text-ink">{u.name}</span>
+              <SideChip side={u.side} />
               {u.isFriend && (
                 <span className="shrink-0 rounded bg-lime px-1.5 py-px text-[9px] font-bold uppercase tracking-widest2 text-ink">
                   Amigo
@@ -1352,7 +1359,7 @@ function PlayerListSection({
                 !player.active && "opacity-50",
               )}
             >
-              <Avatar label={initial(player.user.name)} size={28} />
+              <Avatar src={player.user.image} label={initial(player.user.name)} size={28} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 truncate">
                   <span className="text-sm font-bold text-ink">{player.user.name}</span>

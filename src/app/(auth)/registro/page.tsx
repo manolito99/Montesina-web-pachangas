@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { LevelBalls } from "@/components/ui/level-balls";
 import { NeoButton } from "@/components/ui/neo-button";
 import { cn } from "@/lib/utils";
+import { SidePicker, type PlaySide } from "@/components/ui/side-chip";
 
 export default function RegistroPage() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function RegistroPage() {
   const [password, setPassword] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE">("MALE");
   const [level, setLevel] = useState(3);
+  const [side, setSide] = useState<PlaySide | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -28,7 +30,7 @@ export default function RegistroPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, gender, level }),
+        body: JSON.stringify({ name, email, password, gender, level, side }),
       });
 
       const data = await res.json();
@@ -162,6 +164,16 @@ export default function RegistroPage() {
                 <span className="font-hand text-sm text-ink-2">
                   nivel {level}
                 </span>
+              </div>
+            </div>
+
+
+            <div className="mt-6">
+              <div className="text-[11px] font-bold uppercase tracking-widest2 text-muted">
+                ¿De qué lado juegas? <span className="normal-case tracking-normal">(opcional)</span>
+              </div>
+              <div className="mt-2">
+                <SidePicker value={side} onChange={setSide} />
               </div>
             </div>
 

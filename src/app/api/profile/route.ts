@@ -20,6 +20,7 @@ export async function GET() {
       image: true,
       gender: true,
       level: true,
+      side: true,
       profileCompleted: true,
       createdAt: true,
     },
@@ -130,22 +131,50 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   }
 
-  const body = await req.json();
-  const { gender, level } = body;
+  // Actualización parcial: solo se tocan los campos que vienen.
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const data: {
+    name?: string;
+    gender?: "MALE" | "FEMALE";
+    level?: number;
+    side?: "DERECHA" | "REVES" | "AMBOS" | null;
+    profileCompleted: boolean;
+  } = { profileCompleted: true };
 
-  if (!gender || !["MALE", "FEMALE"].includes(gender)) {
-    return NextResponse.json({ error: "Género inválido" }, { status: 400 });
+  if (body.name !== undefined) {
+    const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
+    if (name.length < 2 || name.length > 50) {
+      return NextResponse.json({ error: "El nombre debe tener entre 2 y 50 caracteres" }, { status: 400 });
+    }
+    data.name = name;
   }
 
-  const lvl = Number(level);
-  if (!lvl || lvl < 1 || lvl > 5) {
-    return NextResponse.json({ error: "Nivel debe ser 1-5" }, { status: 400 });
+  if (body.gender !== undefined) {
+    if (body.gender !== "MALE" && body.gender !== "FEMALE") {
+      return NextResponse.json({ error: "Género inválido" }, { status: 400 });
+    }
+    data.gender = body.gender;
+  }
+
+  if (body.level !== undefined) {
+    const lvl = Number(body.level);
+    if (!Number.isInteger(lvl) || lvl < 1 || lvl > 5) {
+      return NextResponse.json({ error: "Nivel debe ser 1-5" }, { status: 400 });
+    }
+    data.level = lvl;
+  }
+
+  if (body.side !== undefined) {
+    if (body.side !== null && body.side !== "DERECHA" && body.side !== "REVES" && body.side !== "AMBOS") {
+      return NextResponse.json({ error: "Lado inválido" }, { status: 400 });
+    }
+    data.side = body.side as typeof data.side;
   }
 
   const user = await db.user.update({
     where: { id: userId },
-    data: { gender, level: lvl, profileCompleted: true },
-    select: { id: true, name: true, gender: true, level: true },
+    data,
+    select: { id: true, name: true, gender: true, level: true, side: true, image: true },
   });
 
   return NextResponse.json(user);

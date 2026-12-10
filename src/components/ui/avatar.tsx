@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils";
 
 interface AvatarProps {
   label?: string;
+  /** Foto de perfil. Si hay, se muestra en lugar de la inicial. */
+  src?: string | null;
   size?: number;
   lime?: boolean;
   dashed?: boolean;
@@ -10,11 +12,30 @@ interface AvatarProps {
 
 export function Avatar({
   label = "?",
+  src,
   size = 28,
   lime = false,
   dashed = false,
   className,
 }: AvatarProps) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        className={cn(
+          "inline-block shrink-0 rounded-full border-[1.2px] border-ink bg-fill object-cover",
+          lime && "ring-2 ring-lime",
+          className,
+        )}
+        style={{ width: size, height: size }}
+        aria-hidden
+      />
+    );
+  }
   return (
     <span
       className={cn(

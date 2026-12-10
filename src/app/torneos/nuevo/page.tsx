@@ -13,6 +13,7 @@ import { NeoButton } from "@/components/ui/neo-button";
 import { NeoCard } from "@/components/ui/neo-card";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { SideChip } from "@/components/ui/side-chip";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -27,6 +28,8 @@ interface PlayerInfo {
   level: number;
   gender: string;
   isFriend?: boolean;
+  image?: string | null;
+  side?: "DERECHA" | "REVES" | "AMBOS" | null;
 }
 
 interface GuestPlayer {
@@ -599,7 +602,7 @@ function Step3({
                     onClick={() => { addPlayer(user); setQuery(""); }}
                     className="flex w-full items-center gap-3 border-b border-muted/30 p-3 text-left transition-all hover:bg-lime-soft last:border-b-0"
                   >
-                    <Avatar label={user.name.charAt(0).toUpperCase()} size={32} />
+                    <Avatar src={user.image} label={user.name.charAt(0).toUpperCase()} size={32} />
                     <div className="flex-1 min-w-0">
                       <span className="flex items-center gap-1.5">
                         <span className="text-sm font-bold text-ink truncate">{user.name}</span>
@@ -611,6 +614,7 @@ function Step3({
                       </span>
                       <span className="flex items-center gap-1 text-xs text-muted">
                         Nivel <LevelBalls value={user.level} size={8} />
+                        {user.side && <SideChip side={user.side} className="ml-1" />}
                       </span>
                     </div>
                     <span className="text-xs font-semibold text-lime-deep">+</span>
@@ -664,6 +668,7 @@ function Step3({
                 className="flex items-center gap-3 rounded-lg border-[1.5px] border-ink bg-fill p-3"
               >
                 <Avatar
+                  src={p.image}
                   label={p.name.charAt(0).toUpperCase()}
                   size={36}
                 />
@@ -833,6 +838,7 @@ function Step4({
             {state.players.map((p, idx) => (
               <div key={p.id} className="flex items-center gap-1.5">
                 <Avatar
+                  src={p.image}
                   label={p.name.charAt(0).toUpperCase()}
                   size={24}
                   lime={idx === 0}

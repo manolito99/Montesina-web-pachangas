@@ -224,7 +224,7 @@ export async function GET(
       organizer: { select: { id: true, name: true, level: true } },
       participations: {
         include: {
-          user: { select: { id: true, name: true, level: true, gender: true } },
+          user: { select: { id: true, name: true, level: true, gender: true, image: true, side: true } },
         },
         orderBy: { joinedAt: "asc" },
       },
@@ -344,7 +344,7 @@ export async function PATCH(
       court: true,
       organizer: { select: { id: true, name: true, level: true } },
       participations: {
-        include: { user: { select: { id: true, name: true, level: true, gender: true } } },
+        include: { user: { select: { id: true, name: true, level: true, gender: true, image: true, side: true } } },
         orderBy: { joinedAt: "asc" },
       },
     },

@@ -5,12 +5,14 @@ import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { LevelBalls } from "@/components/ui/level-balls";
 import { NeoButton } from "@/components/ui/neo-button";
+import { SidePicker, type PlaySide } from "@/components/ui/side-chip";
 
 export function CompleteProfile() {
   const { data: session, status } = useSession();
   const [show, setShow] = useState(false);
   const [gender, setGender] = useState<"MALE" | "FEMALE" | null>(null);
   const [level, setLevel] = useState(3);
+  const [side, setSide] = useState<PlaySide | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function CompleteProfile() {
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gender, level }),
+        body: JSON.stringify({ gender, level, side }),
       });
       if (res.ok) {
         setShow(false);
@@ -103,6 +105,15 @@ export function CompleteProfile() {
             <span className="font-hand text-sm text-ink-2">
               nivel {level}
             </span>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <div className="text-[11px] font-bold uppercase tracking-widest2 text-muted">
+            ¿De qué lado juegas? <span className="normal-case tracking-normal">(opcional)</span>
+          </div>
+          <div className="mt-2">
+            <SidePicker value={side} onChange={setSide} />
           </div>
         </div>
 

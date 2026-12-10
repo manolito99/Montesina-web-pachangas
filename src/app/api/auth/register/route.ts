@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, gender, level } = await req.json();
+    const { name, email, password, gender, level, side } = await req.json();
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
         password: hashed,
         gender: gender === "FEMALE" ? "FEMALE" : "MALE",
         level: Math.min(5, Math.max(1, parseInt(level) || 3)),
+        side: side === "DERECHA" || side === "REVES" || side === "AMBOS" ? side : null,
         profileCompleted: true,
       },
     });

@@ -12,6 +12,7 @@ import { PageTabs } from "@/components/ui/page-tabs";
 import { StatBox } from "@/components/ui/stat-box";
 import { NeoButton } from "@/components/ui/neo-button";
 import { cn } from "@/lib/utils";
+import { SideChip, type PlaySide } from "@/components/ui/side-chip";
 import { getFontSize, setFontSize } from "@/components/features/font-size-provider";
 
 interface ProfileUser {
@@ -21,6 +22,7 @@ interface ProfileUser {
   image: string | null;
   gender: "MALE" | "FEMALE";
   level: number;
+  side: PlaySide | null;
   createdAt: string;
 }
 
@@ -167,14 +169,22 @@ export default function PerfilPage() {
         <div className="mt-3 flex items-center justify-center gap-1.5">
           <span className="text-xs font-medium text-foam/80">Nivel</span>
           <LevelBalls value={user.level} size={9} />
+          <SideChip side={user.side} className="border-lime/60 bg-transparent text-foam" />
         </div>
-        <Link
-          href="/amigos"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-lime px-4 py-1.5 text-xs font-bold text-lime"
-        >
-          👥 Mis amigos
-        </Link>
-        <br />
+        <div className="mt-4 flex justify-center gap-2">
+          <Link
+            href="/perfil/editar"
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-lime bg-lime px-4 py-1.5 text-xs font-bold text-ink"
+          >
+            ✏️ Editar perfil
+          </Link>
+          <Link
+            href="/amigos"
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-lime px-4 py-1.5 text-xs font-bold text-lime"
+          >
+            👥 Mis amigos
+          </Link>
+        </div>
         <button
           onClick={() => signOut({ callbackUrl: "/" })}
           className="mt-3 text-xs text-foam/50 underline"
@@ -233,6 +243,10 @@ export default function PerfilPage() {
                 <span className="font-hand text-sm text-lime-deep">
                   {stats.played} partidos jugados
                 </span>
+                <SideChip side={user.side} />
+                <Link href="/perfil/editar" className="text-sm font-bold text-ink underline hover:text-lime-deep">
+                  ✏️ Editar perfil
+                </Link>
                 <Link href="/amigos" className="text-sm font-bold text-ink underline hover:text-lime-deep">
                   👥 Mis amigos
                 </Link>
