@@ -168,6 +168,13 @@ export default function PerfilPage() {
           <span className="text-xs font-medium text-foam/80">Nivel</span>
           <LevelBalls value={user.level} size={9} />
         </div>
+        <Link
+          href="/amigos"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-lime px-4 py-1.5 text-xs font-bold text-lime"
+        >
+          👥 Mis amigos
+        </Link>
+        <br />
         <button
           onClick={() => signOut({ callbackUrl: "/" })}
           className="mt-3 text-xs text-foam/50 underline"
@@ -226,6 +233,9 @@ export default function PerfilPage() {
                 <span className="font-hand text-sm text-lime-deep">
                   {stats.played} partidos jugados
                 </span>
+                <Link href="/amigos" className="text-sm font-bold text-ink underline hover:text-lime-deep">
+                  👥 Mis amigos
+                </Link>
               </div>
             </div>
 

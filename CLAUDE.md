@@ -88,6 +88,7 @@ src/
 │   │   └── nuevo/page.tsx                  # Wizard 4 pasos crear torneo
 │   ├── reservas/page.tsx                   # OCULTO en nav
 │   ├── perfil/page.tsx                     # Perfil + stats + selector de tamaño de texto
+│   ├── amigos/page.tsx                     # Buscar jugadores, solicitudes, lista de amigos
 │   ├── notificaciones/page.tsx             # Push manager + preferencias + guía instalación
 │   ├── stats/page.tsx                      # Panel admin (solo nolomanolo990@gmail.com)
 │   ├── politica-de-privacidad/page.tsx     # Política de privacidad
@@ -113,7 +114,9 @@ src/
 │       │       └── finish/route.ts         # POST finalizar
 │       ├── courts/route.ts                 # GET listar, POST crear personalizada
 │       ├── profile/route.ts                # GET perfil + stats, PUT actualizar género/nivel
-│       ├── users/search/route.ts           # GET buscar usuarios (para torneos)
+│       ├── users/search/route.ts           # GET buscar usuarios (amigos primero, con isFriend)
+│       ├── friends/route.ts                # GET amigos+solicitudes, POST enviar (auto-acepta si era recíproca)
+│       ├── friends/[id]/route.ts           # PUT aceptar (solo destinatario), DELETE rechazar/cancelar/quitar
 │       ├── stats/route.ts                  # GET estadísticas admin (solo admin)
 │       ├── notifications/prefs/route.ts    # GET/PUT preferencias push
 │       ├── cron/reminders/route.ts         # GET recordatorios (protegido por CRON_SECRET)
@@ -174,6 +177,7 @@ scripts/
 | `Participation` | User↔Pachanga. Status: CONFIRMED / WAITLIST / CANCELLED. reminderSentAt evita duplicados. |
 | `Court` | 3 del club (isClub=true) + personalizadas creadas por usuarios. |
 | `ChatMessage` | Mensajes del chat de cada pachanga. |
+| `Friendship` | Amistad entre dos usuarios. requester→addressee, status PENDING/ACCEPTED. Rechazar/quitar borra la fila. |
 | `NotificationPrefs` | Preferencias push: categorías, nivel, pista, recordatorios, plazaLibre, alguienSeApunta. |
 | `PushSubscription` | Suscripciones push vinculadas a userId. |
 
@@ -236,6 +240,8 @@ https://pachangasmontesina.cc/api/auth/callback/google
 | **Plaza libre** | Al salir de pachanga llena | Usuarios con plazaLibre activado | Sí |
 | **Recordatorio** | Cron cada 5 min | Participantes confirmados según minutesBefore | Sí |
 | **Pachanga cancelada** | Al eliminar | Todos los participantes | No |
+| **Solicitud de amistad / aceptada** | Al enviar / aceptar | El otro usuario | No (aviso personal) |
+| **Te han apuntado** | Organizador apunta a un amigo | Ese amigo | No (aviso personal) |
 
 - Push de prueba solo se envía al propio usuario (no a todos).
 - Crawlers de Google no ven el popup de instalación (user-agent check).
@@ -324,6 +330,20 @@ Nadie descansa dos rondas seguidas. Verificado con 12/2/6, 21/3/8 y 80/20/40.
 - Cualquier usuario: ver detalle, clasificación, rondas
 - Admin (`nolomanolo990@gmail.com`): override total — puede borrar/gestionar cualquier torneo en cualquier estado
 
+## Amigos y pachangas privadas
+
+### Amigos
+- `/amigos`: buscar por nombre, enviar solicitud, aceptar/rechazar, quitar. Enlace desde el perfil.
+- `/api/users/search` devuelve a los amigos primero con `isFriend: true` → salen arriba con badge **Amigo** al montar torneos (así se añaden como registrados en vez de externos).
+- En el detalle de pachanga el organizador tiene **"Apuntar a un amigo"** (`POST /api/pachangas/[id]/friends`): entra como jugador registrado, valida amistad + género, va a lista de espera si está llena, y le llega un push.
+
+### Pachangas privadas (`Pachanga.isPrivate`)
+- Se elige en el paso 4 del wizard (Pública / Privada).
+- Privada = **no sale en `GET /api/pachangas`** salvo para organizador, apuntados y amigos del organizador. El detalle es accesible con el enlace (cuid no adivinable), así que se comparte por WhatsApp.
+- Mientras es privada **no se envía ningún push de descubrimiento** (nueva pachanga, plaza libre, abierta a mixto).
+- El organizador la abre con **"Abrir a todo el club"** (`PATCH { isPrivate: false }`): solo en ese sentido, y entonces se envía el push de "Nueva pachanga".
+- Pensado para encajar con el ranking (rama `feat/ranking-system`, `isRanked`): una privada puede ser competitiva o no de forma independiente.
+
 ## Panel de estadísticas (/stats)
 
 Solo accesible para `nolomanolo990@gmail.com` (validado con `isAdmin(email)`):
@@ -389,7 +409,7 @@ Solo accesible para `nolomanolo990@gmail.com` (validado con `isAdmin(email)`):
 
 - **Editar perfil**: página `/perfil/editar` para cambiar nivel, género, nombre.
 - **Comunidad**: la ruta `/comunidad` del nav no tiene página.
-- **Tests automatizados**: ampliar suite Playwright (de momento solo chat) al resto de flujos (apuntarse, torneos, push prefs).
+- **Tests automatizados**: ampliar suite Playwright (de momento chat + amigos/privadas) al resto de flujos (apuntarse, torneos, push prefs).
 - **Chat realtime**: el chat usa polling cada 5s; migrar a WebSocket/SSE si el tráfico crece.
 - **Torneos avanzados**: Mix Americano (parejas mixtas obligatorias), Team Americano (parejas fijas).
 - **Planificación horaria**: actualmente las pistas variables se hacen ronda a ronda, no hay bloques de tiempo automatizados.

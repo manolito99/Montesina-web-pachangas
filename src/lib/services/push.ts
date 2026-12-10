@@ -96,6 +96,23 @@ export async function sendPushToAll(payload: {
   return result;
 }
 
+/**
+ * Push directo a usuarios concretos (solicitudes de amistad, "te han apuntado").
+ * No pasa por preferencias: son avisos personales, no de descubrimiento.
+ */
+export async function sendPushToUsers(
+  payload: { title: string; body: string; url?: string; tag?: string },
+  userIds: string[],
+) {
+  if (userIds.length === 0) return { sent: 0, failed: 0 };
+  ensureVapid();
+  const subs = await db.pushSubscription.findMany({ where: { userId: { in: userIds } } });
+  if (subs.length === 0) return { sent: 0, failed: 0 };
+  const result = await sendToSubs(subs, buildPayload(payload));
+  console.log(`[push] Direct (${userIds.length} users): ${result.sent} sent, ${result.failed} failed`);
+  return result;
+}
+
 export async function sendPushToParticipants(
   payload: { title: string; body: string; url?: string; tag?: string },
   pachangaId: string,

@@ -26,6 +26,7 @@ interface ApiPachanga {
   price: string;
   notes: string | null;
   status: string;
+  isPrivate?: boolean;
   organizer: { name: string };
   _count: { participations: number };
 }
@@ -54,6 +55,7 @@ function formatPachanga(p: ApiPachanga) {
     organizer: p.organizer.name,
     price: `${parseFloat(p.price)}€`,
     accent: isToday && filled < p.maxPlayers,
+    isPrivate: !!p.isPrivate,
   };
 }
 
@@ -264,6 +266,7 @@ function PachangaGrid({ items, loading }: { items: ReturnType<typeof formatPacha
                     max={p.max}
                     organizer={p.organizer}
                     price={p.price}
+                    isPrivate={p.isPrivate}
                     accent={p.accent}
                     href={`/pachangas/${p.id}`}
                   />
@@ -291,6 +294,7 @@ function PachangaGrid({ items, loading }: { items: ReturnType<typeof formatPacha
                     max={p.max}
                     organizer={p.organizer}
                     price={p.price}
+                    isPrivate={p.isPrivate}
                     href={`/pachangas/${p.id}`}
                   />
                 ))}

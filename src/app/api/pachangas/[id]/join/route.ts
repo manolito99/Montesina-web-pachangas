@@ -149,7 +149,7 @@ export async function DELETE(
         where: { id: params.id },
         include: { court: true },
       });
-      if (full) {
+      if (full && !full.isPrivate) {
         const catName = { M: "Masculino", F: "Femenino", X: "Mixto" }[full.category] || full.category;
         const d = new Date(full.date);
         const dayNames = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];

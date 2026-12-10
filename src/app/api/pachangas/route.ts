@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendPushFiltered } from "@/lib/services/push";
+import { getFriendIds } from "@/lib/friends";
 
 async function getUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
@@ -21,10 +22,27 @@ export async function GET() {
     else if (me?.gender === "FEMALE") excludedCategory = "M";
   }
 
+  // Privadas: solo las ven el organizador, quien ya está apuntado y los
+  // amigos del organizador. Al resto les llegan por enlace.
+  const privateVisibility = userId
+    ? {
+        OR: [
+          { isPrivate: false },
+          { organizerId: { in: [userId, ...(await getFriendIds(userId))] } },
+          {
+            participations: {
+              some: { userId, status: { in: ["CONFIRMED" as const, "WAITLIST" as const] } },
+            },
+          },
+        ],
+      }
+    : { isPrivate: false };
+
   const pachangas = await db.pachanga.findMany({
     where: {
       date: { gte: new Date() },
       ...(excludedCategory ? { category: { not: excludedCategory } } : {}),
+      ...privateVisibility,
     },
     include: {
       court: true,
@@ -61,6 +79,7 @@ export async function POST(req: NextRequest) {
       price = 0,
       notes,
     } = body;
+    const isPrivate = body.isPrivate === true;
 
     if (!category || !date || !courtId) {
       return NextResponse.json(
@@ -88,6 +107,7 @@ export async function POST(req: NextRequest) {
         maxPlayers,
         price,
         notes: notes || null,
+        isPrivate,
         status: "OPEN",
         organizerId: userId,
         participations: {
@@ -102,6 +122,11 @@ export async function POST(req: NextRequest) {
         organizer: { select: { id: true, name: true } },
       },
     });
+
+    // Una privada no se anuncia: se avisará cuando el organizador la abra.
+    if (isPrivate) {
+      return NextResponse.json(pachanga, { status: 201 });
+    }
 
     // Send push notification filtered by preferences
     const catName = { M: "Masculino", F: "Femenino", X: "Mixto" }[category as "M" | "F" | "X"] || category;

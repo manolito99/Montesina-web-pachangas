@@ -41,6 +41,7 @@ interface WizardState {
   players: 2 | 4;
   price: string;
   notes: string;
+  isPrivate: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -572,12 +573,14 @@ function Step4({
   setPlayers,
   setPrice,
   setNotes,
+  setPrivate,
   courts,
 }: {
   state: WizardState;
   setPlayers: (p: 2 | 4) => void;
   setPrice: (v: string) => void;
   setNotes: (v: string) => void;
+  setPrivate: (v: boolean) => void;
   courts: CourtFromApi[];
 }) {
   const courtObj = courts.find((c) => c.id === state.court);
@@ -586,6 +589,37 @@ function Step4({
     <div className="grid gap-6 md:grid-cols-2">
       {/* Left — plazas & notes */}
       <div className="space-y-5">
+        {/* Visibilidad */}
+        <div>
+          <p className="mb-2 text-sm font-semibold text-ink-2">¿Quién la ve?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              { value: false, title: "🌍 Pública", desc: "Sale en el listado y avisa al club" },
+              { value: true, title: "🔒 Privada", desc: "Solo tus amigos y quien tenga el enlace" },
+            ] as const).map((opt) => (
+              <button
+                key={String(opt.value)}
+                type="button"
+                onClick={() => setPrivate(opt.value)}
+                className={cn(
+                  "rounded-lg border-[1.5px] p-2.5 text-left transition-all",
+                  state.isPrivate === opt.value
+                    ? "border-lime-deep bg-lime"
+                    : "border-ink bg-fill hover:bg-paper-alt",
+                )}
+              >
+                <span className="block text-xs font-bold text-ink">{opt.title}</span>
+                <span className="mt-0.5 block text-[11px] leading-tight text-ink-2">{opt.desc}</span>
+              </button>
+            ))}
+          </div>
+          {state.isPrivate && (
+            <p className="mt-2 font-hand text-xs text-muted">
+              Podrás apuntar a tus amigos directamente y abrirla a todo el club cuando quieras.
+            </p>
+          )}
+        </div>
+
         {/* Players */}
         <div>
           <p className="mb-2 text-sm font-semibold text-ink-2">Plazas</p>
@@ -719,6 +753,7 @@ export default function NuevaPachangaPage() {
     players: 4,
     price: "8,00",
     notes: "",
+    isPrivate: false,
   });
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
@@ -779,6 +814,7 @@ export default function NuevaPachangaPage() {
           maxPlayers: state.players,
           price: parseFloat(state.price.replace(",", ".")) || 0,
           notes: state.notes || null,
+          isPrivate: state.isPrivate,
         }),
       });
 
@@ -865,6 +901,7 @@ export default function NuevaPachangaPage() {
               setPlayers={(p) => patch({ players: p })}
               setPrice={(v) => patch({ price: v })}
               setNotes={(v) => patch({ notes: v })}
+              setPrivate={(v) => patch({ isPrivate: v })}
               courts={courts}
             />
           )}

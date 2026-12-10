@@ -45,12 +45,17 @@ export async function PATCH(
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   }
 
-  const body = (await req.json().catch(() => null)) as { category?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as
+    | { category?: unknown; isPrivate?: unknown }
+    | null;
   const nextCategory = body?.category;
+  // Dos cambios permitidos: convertir a mixto ({ category: "X" }) o abrir una
+  // privada a todo el club ({ isPrivate: false }). Ninguno es reversible.
+  const opening = body?.isPrivate === false;
 
-  if (nextCategory !== "X") {
+  if (nextCategory !== "X" && !opening) {
     return NextResponse.json(
-      { error: "Solo se permite convertir a mixto (X)" },
+      { error: "Solo se permite convertir a mixto o abrir la pachanga a todos" },
       { status: 400 },
     );
   }
@@ -65,7 +70,7 @@ export async function PATCH(
 
   if (!isAdmin(userEmail) && pachanga.organizerId !== userId) {
     return NextResponse.json(
-      { error: "Solo el organizador puede cambiar la categoría" },
+      { error: "Solo el organizador puede modificar la pachanga" },
       { status: 403 },
     );
   }
@@ -75,6 +80,44 @@ export async function PATCH(
       { error: "No se puede modificar una pachanga finalizada o cancelada" },
       { status: 400 },
     );
+  }
+
+  if (opening) {
+    if (!pachanga.isPrivate) {
+      return NextResponse.json({ error: "La pachanga ya es pública" }, { status: 400 });
+    }
+    const opened = await db.pachanga.update({
+      where: { id: params.id },
+      data: { isPrivate: false },
+    });
+
+    // Ahora sí se anuncia, igual que una pachanga nueva.
+    const catName = { M: "Masculino", F: "Femenino", X: "Mixto" }[opened.category];
+    const d = opened.date;
+    const dayNames = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
+    const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const confirmed = await db.participation.count({
+      where: { pachangaId: params.id, status: "CONFIRMED" },
+    });
+    const faltan = opened.maxPlayers - confirmed;
+    if (faltan > 0) {
+      sendPushFiltered(
+        {
+          title: `Nueva pachanga ${catName}`,
+          body: `${dayNames[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}h · ${pachanga.court.name} · faltan ${faltan}`,
+          url: `/pachangas/${params.id}`,
+          tag: `new-pachanga-${params.id}`,
+        },
+        {
+          category: opened.category,
+          levelMin: opened.levelMin,
+          levelMax: opened.levelMax,
+          courtId: opened.courtId,
+          excludeUserId: userId,
+        },
+      ).catch((err) => console.error("[push] open pachanga notify error:", err));
+    }
+    return NextResponse.json(opened);
   }
 
   if (pachanga.category === "X") {
@@ -107,6 +150,9 @@ export async function PATCH(
   const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   const dateStr = `${dayNames[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
   const timeStr = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  // Una privada no se anuncia a nadie hasta que se abra.
+  if (updated.isPrivate) return NextResponse.json(updated);
+
   sendPushFiltered(
     {
       title: "Pachanga abierta a mixto",

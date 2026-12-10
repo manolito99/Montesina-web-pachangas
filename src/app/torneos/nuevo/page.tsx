@@ -26,6 +26,7 @@ interface PlayerInfo {
   name: string;
   level: number;
   gender: string;
+  isFriend?: boolean;
 }
 
 interface GuestPlayer {
@@ -600,7 +601,14 @@ function Step3({
                   >
                     <Avatar label={user.name.charAt(0).toUpperCase()} size={32} />
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm font-bold text-ink truncate block">{user.name}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-ink truncate">{user.name}</span>
+                        {user.isFriend && (
+                          <span className="shrink-0 rounded bg-lime px-1.5 py-px text-[9px] font-bold uppercase tracking-widest2 text-ink">
+                            Amigo
+                          </span>
+                        )}
+                      </span>
                       <span className="flex items-center gap-1 text-xs text-muted">
                         Nivel <LevelBalls value={user.level} size={8} />
                       </span>

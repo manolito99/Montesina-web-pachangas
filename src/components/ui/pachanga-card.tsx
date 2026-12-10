@@ -17,6 +17,7 @@ export interface PachangaCardProps {
   organizer?: string;
   price?: string;
   accent?: boolean;
+  isPrivate?: boolean;
   compact?: boolean;
   href?: string;
   avatars?: string[];
@@ -34,6 +35,7 @@ export function PachangaCard({
   organizer = "Marta L.",
   price = "8€",
   accent,
+  isPrivate,
   compact,
   href,
   avatars = ["M", "A", "J"],
@@ -56,6 +58,11 @@ export function PachangaCard({
       <Wrapper {...wrapperProps} className={cn("block", href && "focus:outline-none")}>
         <header className="mb-2 flex items-center gap-2">
           <CatChip cat={cat} sm />
+          {isPrivate && (
+            <span className="text-[11px]" title="Pachanga privada" aria-label="Privada">
+              🔒
+            </span>
+          )}
           {date && (
             <span className="font-hand text-[13px] text-ink-2">{date}</span>
           )}

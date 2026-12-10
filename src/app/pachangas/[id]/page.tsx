@@ -78,6 +78,7 @@ interface PachangaData {
   price: string;
   notes: string | null;
   status: "OPEN" | "FULL" | "CANCELLED" | "FINISHED";
+  isPrivate: boolean;
   organizerId: string;
   organizer: UserBasic;
   participations: Participation[];
@@ -424,6 +425,54 @@ export default function PachangaDetailPage() {
     }
   };
 
+  /* ── Organizer: apuntar a un amigo (como jugador registrado) ── */
+  const handleAddFriend = async (userId: string): Promise<boolean> => {
+    setActionLoading(true);
+    try {
+      const res = await fetch(`/api/pachangas/${id}/friends`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "No se pudo apuntar a tu amigo");
+        return false;
+      }
+      await fetchPachanga();
+      return true;
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  /* ── Organizer: abrir una pachanga privada a todo el club ── */
+  const handleOpenPublic = async () => {
+    if (
+      !confirm(
+        "La pachanga pasará a ser pública: saldrá en el listado y se avisará a los socios que encajen.\n\nNo se puede volver a hacer privada. ¿Confirmas?",
+      )
+    ) {
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const res = await fetch(`/api/pachangas/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPrivate: false }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "No se pudo abrir la pachanga");
+        return;
+      }
+      await fetchPachanga();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   /* ── Organizer: remove a participant (registered user or guest) ── */
   const handleRemoveParticipation = async (participationId: string, name: string) => {
     if (!confirm(`¿Quitar a ${name} de la pachanga?`)) return;
@@ -543,6 +592,8 @@ export default function PachangaDetailPage() {
               onDelete={handleDelete}
               onConvertToMixed={handleConvertToMixed}
               onAddGuest={handleAddGuest}
+              onAddFriend={handleAddFriend}
+              onOpenPublic={handleOpenPublic}
               onRemoveParticipation={handleRemoveParticipation}
             />
           </div>
@@ -614,6 +665,8 @@ function MainContent({
   onDelete,
   onConvertToMixed,
   onAddGuest,
+  onAddFriend,
+  onOpenPublic,
   onRemoveParticipation,
 }: {
   data: PachangaData;
@@ -630,6 +683,8 @@ function MainContent({
   onDelete: () => void;
   onConvertToMixed: () => void;
   onAddGuest: (name: string) => Promise<boolean>;
+  onAddFriend: (userId: string) => Promise<boolean>;
+  onOpenPublic: () => void;
   onRemoveParticipation: (participationId: string, name: string) => Promise<void>;
 }) {
   const dateDisplay = formatDateRange(data.date, data.duration);
@@ -641,6 +696,11 @@ function MainContent({
       {/* Top row: chip + id + organizer */}
       <div className="flex flex-wrap items-center gap-2">
         <CatChip cat={data.category} />
+        {data.isPrivate && (
+          <span className="rounded border-[1.2px] border-ink bg-paper-alt px-2 py-px text-[11px] font-bold uppercase tracking-widest2 text-ink">
+            🔒 Privada
+          </span>
+        )}
         {isCompleto && (
           <span className="rounded border-[1.2px] border-ink bg-ink px-2 py-px text-[11px] font-bold uppercase tracking-widest2 text-paper">
             COMPLETO
@@ -696,8 +756,36 @@ function MainContent({
         isOrganizer={isOrganizer}
         actionLoading={actionLoading}
         onAddGuest={onAddGuest}
+        onAddFriend={onAddFriend}
+        category={data.category}
+        participantUserIds={data.participations
+          .filter((p) => p.userId && p.status !== "CANCELLED")
+          .map((p) => p.userId as string)}
         onRemove={onRemoveParticipation}
       />
+
+      {/* Pachanga privada: explicación + abrir a todos (organizador) */}
+      {data.isPrivate && (
+        <div className="rounded-lg border-[1.5px] border-dashed border-ink bg-paper-alt p-4">
+          <div className="text-[10px] font-bold uppercase tracking-widest2 text-muted">
+            🔒 Pachanga privada
+          </div>
+          <p className="mt-1 font-hand text-sm text-ink-2">
+            No sale en el listado del club ni se ha avisado a nadie. La ven los amigos de{" "}
+            {data.organizer.name} y quien tenga el enlace.
+          </p>
+          {isOrganizer && data.status !== "FINISHED" && data.status !== "CANCELLED" && (
+            <button
+              type="button"
+              onClick={onOpenPublic}
+              disabled={actionLoading}
+              className="mt-3 w-full rounded-md border-[1.5px] border-ink bg-lime px-3 py-2 text-sm font-bold text-ink shadow-neo-sm disabled:opacity-50"
+            >
+              🌍 Abrir a todo el club
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Mixed balance card */}
       {data.category === "X" && (
@@ -1069,6 +1157,9 @@ function PlayersSection({
   isOrganizer = false,
   actionLoading = false,
   onAddGuest,
+  onAddFriend,
+  category,
+  participantUserIds = [],
   onRemove,
 }: {
   confirmed: Participation[];
@@ -1077,11 +1168,36 @@ function PlayersSection({
   isOrganizer?: boolean;
   actionLoading?: boolean;
   onAddGuest?: (name: string) => Promise<boolean>;
+  onAddFriend?: (userId: string) => Promise<boolean>;
+  category?: "M" | "F" | "X";
+  participantUserIds?: string[];
   onRemove?: (participationId: string, name: string) => Promise<void>;
 }) {
   const emptySlots = Math.max(maxPlayers - confirmed.length, 0);
   const [guestForm, setGuestForm] = useState(false);
   const [guestName, setGuestName] = useState("");
+  const [friendPicker, setFriendPicker] = useState(false);
+  const [friends, setFriends] = useState<
+    { id: string; name: string | null; level: number; gender: "MALE" | "FEMALE" }[] | null
+  >(null);
+
+  useEffect(() => {
+    if (!friendPicker || friends !== null) return;
+    fetch("/api/friends")
+      .then((r) => (r.ok ? r.json() : { friends: [] }))
+      .then((d: { friends: { user: { id: string; name: string | null; level: number; gender: "MALE" | "FEMALE" } }[] }) =>
+        setFriends(d.friends.map((f) => f.user)),
+      )
+      .catch(() => setFriends([]));
+  }, [friendPicker, friends]);
+
+  const taken = new Set(participantUserIds);
+  const eligibleFriends = (friends ?? []).filter(
+    (f) =>
+      !taken.has(f.id) &&
+      (category !== "M" || f.gender === "MALE") &&
+      (category !== "F" || f.gender === "FEMALE"),
+  );
 
   async function handleAdd() {
     if (!onAddGuest) return;
@@ -1162,6 +1278,71 @@ function PlayersSection({
               </span>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Apuntar a un amigo (solo organizador) */}
+      {isOrganizer && onAddFriend && (
+        <div className="mt-3 border-t border-dashed border-muted/50 pt-3">
+          {friendPicker ? (
+            <div className="rounded-lg border-[1.5px] border-lime-deep bg-lime-soft/30 p-2">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-widest2 text-muted">
+                  Tus amigos
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFriendPicker(false)}
+                  className="text-xs font-bold text-ink"
+                  aria-label="Cerrar"
+                >
+                  ✕
+                </button>
+              </div>
+              {friends === null ? (
+                <p className="p-1 text-xs text-muted">Cargando...</p>
+              ) : eligibleFriends.length === 0 ? (
+                <p className="p-1 text-xs text-muted">
+                  {friends.length === 0 ? (
+                    <>
+                      Aún no tienes amigos.{" "}
+                      <Link href="/amigos" className="font-bold text-lime-deep underline">
+                        Añadir amigos
+                      </Link>
+                    </>
+                  ) : (
+                    "Todos tus amigos que pueden jugar ya están apuntados."
+                  )}
+                </p>
+              ) : (
+                <div className="max-h-48 overflow-y-auto">
+                  {eligibleFriends.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={() => onAddFriend(f.id)}
+                      className="flex w-full items-center gap-2 rounded px-1 py-1.5 text-left hover:bg-lime-soft/60 disabled:opacity-50"
+                    >
+                      <Avatar label={initial(f.name ?? "?")} size={24} />
+                      <span className="flex-1 truncate text-xs font-bold text-ink">{f.name}</span>
+                      <LevelBalls value={f.level} size={7} />
+                      <span className="text-xs font-semibold text-lime-deep">+</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setFriendPicker(true)}
+              disabled={actionLoading}
+              className="w-full rounded-lg border-[1.5px] border-lime-deep bg-lime-soft/30 p-2 text-xs font-bold text-lime-deep hover:bg-lime-soft/60 disabled:opacity-50"
+            >
+              👥 Apuntar a un amigo
+            </button>
+          )}
         </div>
       )}
 

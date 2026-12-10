@@ -72,6 +72,8 @@ model User {
   pushSubs             PushSubscription[]
   createdTournaments   Tournament[]         @relation("tournamentOrganizer")
   tournamentPlayers    TournamentPlayer[]
+  friendRequestsSent     Friendship[]     @relation("friendRequester")
+  friendRequestsReceived Friendship[]     @relation("friendAddressee")
 
   @@map("users")
 }
@@ -96,6 +98,10 @@ model Pachanga {
   price     Decimal        @default(0) @db.Decimal(6, 2)
   notes     String?
   status    PachangaStatus @default(OPEN)
+  // Privada: no sale en los listados de los demás ni avisa a nadie. La ven el
+  // organizador, los apuntados, los amigos del organizador y quien tenga el
+  // enlace. El organizador la abre a todos cuando quiera (solo en ese sentido).
+  isPrivate Boolean        @default(false) @map("is_private")
 
   organizerId String       @map("organizer_id")
   organizer   User         @relation("organizer", fields: [organizerId], references: [id])
@@ -120,6 +126,30 @@ enum PachangaStatus {
   FULL
   CANCELLED
   FINISHED
+}
+
+// ─── Friendships ─────────────────────────────────────────
+
+// Una fila por pareja: requester envía, addressee acepta (→ ACCEPTED).
+// Rechazar, cancelar o quitar amigo borra la fila.
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String           @map("requester_id")
+  requester   User             @relation("friendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String           @map("addressee_id")
+  addressee   User             @relation("friendAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  acceptedAt  DateTime?        @map("accepted_at")
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId])
+  @@map("friendships")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
 }
 
 // ─── Participations ──────────────────────────────────────

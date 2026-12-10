@@ -18,6 +18,7 @@ interface ApiPachanga {
   court: { name: string; type: string };
   maxPlayers: number;
   status: "OPEN" | "FULL" | "CANCELLED" | "FINISHED";
+  isPrivate?: boolean;
   price: string;
   organizer: { name: string };
   _count: { participations: number };
@@ -47,6 +48,7 @@ function formatPachanga(p: ApiPachanga) {
     organizer: p.organizer.name,
     price: `${parseFloat(p.price)}€`,
     accent: isToday && filled < p.maxPlayers,
+    isPrivate: !!p.isPrivate,
   };
 }
 
@@ -226,6 +228,7 @@ function FeaturedSection({
                   organizer={p.organizer}
                   price={p.price}
                   accent={p.accent}
+                  isPrivate={p.isPrivate}
                   href={`/pachangas/${p.id}`}
                 />
               </li>

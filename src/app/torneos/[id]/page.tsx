@@ -1152,6 +1152,7 @@ interface SearchablePlayer {
   name: string;
   level: number;
   gender: string;
+  isFriend?: boolean;
 }
 
 function AddPlayersSection({
@@ -1253,6 +1254,11 @@ function AddPlayersSection({
             >
               <Avatar label={u.name.charAt(0).toUpperCase()} size={24} />
               <span className="flex-1 truncate text-xs font-bold text-ink">{u.name}</span>
+              {u.isFriend && (
+                <span className="shrink-0 rounded bg-lime px-1.5 py-px text-[9px] font-bold uppercase tracking-widest2 text-ink">
+                  Amigo
+                </span>
+              )}
               <span className="text-xs font-semibold text-lime-deep">+</span>
             </button>
           ))}
