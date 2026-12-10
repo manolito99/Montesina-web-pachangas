@@ -17,6 +17,7 @@ import { ChatMessage } from "@/components/ui/chat-message";
 import { cn } from "@/lib/utils";
 import { SideChip, type PlaySide } from "@/components/ui/side-chip";
 import { isAdmin } from "@/lib/admin";
+import { isPachangaOver } from "@/lib/pachanga";
 import { EditPachangaModal } from "@/components/features/edit-pachanga-modal";
 
 /* ──────────────────────────────────────────────
@@ -550,11 +551,11 @@ export default function PachangaDetailPage() {
   const plazasLibres = data.maxPlayers - confirmed.length;
   const avatarLabels = confirmed.map((p) => initial(pName(p)));
   const isOrganizer = currentUserId === data.organizerId;
-  const canEdit =
-    (isOrganizer || isAdmin(session?.user?.email)) &&
-    data.status !== "FINISHED" &&
-    data.status !== "CANCELLED" &&
-    new Date(data.date).getTime() + data.duration * 60_000 > Date.now();
+  const admin = isAdmin(session?.user?.email);
+  // Terminada = inmutable: sin edición, sin gestión de jugadores, sin apuntarse.
+  const isOver = isPachangaOver(data);
+  const canManage = isOrganizer && !isOver;
+  const canEdit = (isOrganizer || admin) && !isOver;
   const canPost = isOrganizer || hasJoined;
 
   return (
@@ -597,7 +598,9 @@ export default function PachangaDetailPage() {
               actionLoading={actionLoading}
               onJoin={handleJoin}
               onLeave={handleLeave}
-              isOrganizer={isOrganizer}
+              isOrganizer={canManage}
+              isOver={isOver}
+              canAdminDelete={isOver && admin}
               onDelete={handleDelete}
               onConvertToMixed={handleConvertToMixed}
               onEdit={canEdit ? () => setEditing(true) : undefined}
@@ -637,6 +640,7 @@ export default function PachangaDetailPage() {
         </div>
 
         {/* ── Mobile sticky CTA ── */}
+        {!isOver && (
         <div className="sticky bottom-[56px] z-30 border-t-[1.5px] border-ink bg-paper px-4 py-3 md:hidden">
           <CtaBar
             isCompleto={isCompleto}
@@ -648,6 +652,7 @@ export default function PachangaDetailPage() {
             onLeave={handleLeave}
           />
         </div>
+        )}
       </main>
 
       {editing && (
@@ -690,6 +695,8 @@ function MainContent({
   onAddFriend,
   onOpenPublic,
   onEdit,
+  isOver = false,
+  canAdminDelete = false,
   onRemoveParticipation,
 }: {
   data: PachangaData;
@@ -709,6 +716,8 @@ function MainContent({
   onAddFriend: (userId: string) => Promise<boolean>;
   onOpenPublic: () => void;
   onEdit?: () => void;
+  isOver?: boolean;
+  canAdminDelete?: boolean;
   onRemoveParticipation: (participationId: string, name: string) => Promise<void>;
 }) {
   const dateDisplay = formatDateRange(data.date, data.duration);
@@ -720,6 +729,11 @@ function MainContent({
       {/* Top row: chip + id + organizer */}
       <div className="flex flex-wrap items-center gap-2">
         <CatChip cat={data.category} />
+        {isOver && (
+          <span className="rounded border-[1.2px] border-ink bg-ink px-2 py-px text-[11px] font-bold uppercase tracking-widest2 text-paper">
+            Terminada
+          </span>
+        )}
         {data.isPrivate && (
           <span className="rounded border-[1.2px] border-ink bg-paper-alt px-2 py-px text-[11px] font-bold uppercase tracking-widest2 text-ink">
             🔒 Privada
@@ -865,7 +879,27 @@ function MainContent({
         </div>
       )}
 
+      {/* Pachanga terminada: inmutable */}
+      {isOver && (
+        <div className="rounded-lg border-[1.5px] border-ink bg-fill p-4">
+          <div className="text-sm font-bold text-ink">🏁 Esta pachanga ya se ha jugado</div>
+          <p className="mt-1 font-hand text-sm text-muted">
+            Queda guardada tal cual: ya no se pueden cambiar los datos ni los jugadores.
+          </p>
+          {canAdminDelete && (
+            <button
+              onClick={onDelete}
+              disabled={actionLoading}
+              className="mt-2 text-xs font-semibold text-rose-600 underline hover:text-rose-800"
+            >
+              Eliminar (admin)
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Desktop CTA row */}
+      {!isOver && (
       <div className="hidden items-center gap-3 md:flex">
         <CtaBar
           isCompleto={isCompleto}
@@ -877,6 +911,7 @@ function MainContent({
           onLeave={onLeave}
         />
       </div>
+      )}
 
       {/* Mobile waitlist (shown inline on mobile) */}
       {waitlist.length > 0 && (

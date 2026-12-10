@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/admin";
 import { sendPushPlazaLibre } from "@/lib/services/push";
+import { isPachangaOver, PACHANGA_OVER_ERROR } from "@/lib/pachanga";
 
 // DELETE /api/pachangas/[id]/participations/[participationId]
 // Solo organizador o admin: quita a un jugador (registrado o externo).
@@ -27,6 +28,9 @@ export async function DELETE(
 
   if (!isAdmin(userEmail) && pachanga.organizerId !== userId) {
     return NextResponse.json({ error: "Solo el organizador puede quitar jugadores" }, { status: 403 });
+  }
+  if (isPachangaOver(pachanga)) {
+    return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
   }
 
   const existing = await db.participation.findUnique({

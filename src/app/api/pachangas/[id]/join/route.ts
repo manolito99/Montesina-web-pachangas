@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendPushToParticipants, sendPushPlazaLibre } from "@/lib/services/push";
+import { isPachangaOver, PACHANGA_OVER_ERROR } from "@/lib/pachanga";
 
 async function getUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
@@ -26,6 +27,9 @@ export async function POST(
 
     if (!pachanga) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    if (isPachangaOver(pachanga)) {
+      return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
     }
 
     // Validate gender matches pachanga category
@@ -102,6 +106,17 @@ export async function DELETE(
     const userId = await getUserId();
     if (!userId) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+    }
+
+    const target = await db.pachanga.findUnique({
+      where: { id: params.id },
+      select: { date: true, duration: true, status: true },
+    });
+    if (!target) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    if (isPachangaOver(target)) {
+      return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
     }
 
     const existing = await db.participation.findUnique({

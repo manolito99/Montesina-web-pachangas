@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/admin";
 import { areFriends } from "@/lib/friends";
+import { isPachangaOver, PACHANGA_OVER_ERROR } from "@/lib/pachanga";
 import { sendPushToUsers } from "@/lib/services/push";
 
 // POST /api/pachangas/[id]/friends { userId }
@@ -36,8 +37,8 @@ export async function POST(
   if (!admin && pachanga.organizerId !== userId) {
     return NextResponse.json({ error: "Solo el organizador puede apuntar a amigos" }, { status: 403 });
   }
-  if (pachanga.status === "FINISHED" || pachanga.status === "CANCELLED") {
-    return NextResponse.json({ error: "La pachanga ya no admite jugadores" }, { status: 400 });
+  if (isPachangaOver(pachanga)) {
+    return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
   }
 
   const body = await req.json().catch(() => ({}));

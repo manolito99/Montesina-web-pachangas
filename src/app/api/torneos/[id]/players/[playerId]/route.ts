@@ -93,6 +93,9 @@ export async function PUT(
   if (!isAdmin(userEmail) && tournament.organizerId !== userId) {
     return NextResponse.json({ error: "Solo el organizador" }, { status: 403 });
   }
+  if (tournament.status === "FINISHED") {
+    return NextResponse.json({ error: "El torneo ya esta finalizado" }, { status: 400 });
+  }
 
   await db.tournamentPlayer.update({
     where: { id: params.playerId },

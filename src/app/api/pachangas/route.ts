@@ -88,6 +88,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const start = new Date(date);
+    if (Number.isNaN(start.getTime())) {
+      return NextResponse.json({ error: "Fecha no válida" }, { status: 400 });
+    }
+    if (start.getTime() < Date.now() - 5 * 60_000) {
+      return NextResponse.json({ error: "No se puede crear una pachanga en el pasado" }, { status: 400 });
+    }
+
     const creator = await db.user.findUnique({ where: { id: userId }, select: { gender: true } });
     if (category === "M" && creator?.gender !== "MALE") {
       return NextResponse.json({ error: "Solo los hombres pueden crear pachangas masculinas" }, { status: 403 });

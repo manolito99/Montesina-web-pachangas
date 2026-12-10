@@ -9,6 +9,7 @@ import {
   sendPushToUsers,
 } from "@/lib/services/push";
 import { isAdmin } from "@/lib/admin";
+import { isPachangaOver, PACHANGA_OVER_ERROR } from "@/lib/pachanga";
 
 const DAY_NAMES = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -42,11 +43,8 @@ export async function PUT(
   if (!isAdmin(userEmail) && pachanga.organizerId !== userId) {
     return NextResponse.json({ error: "Solo el organizador puede editar la pachanga" }, { status: 403 });
   }
-  if (pachanga.status === "FINISHED" || pachanga.status === "CANCELLED") {
-    return NextResponse.json({ error: "No se puede editar una pachanga finalizada o cancelada" }, { status: 400 });
-  }
-  if (pachanga.date.getTime() + pachanga.duration * 60_000 < Date.now()) {
-    return NextResponse.json({ error: "Esta pachanga ya se ha jugado" }, { status: 400 });
+  if (isPachangaOver(pachanga)) {
+    return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
   }
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -283,11 +281,8 @@ export async function PATCH(
     );
   }
 
-  if (pachanga.status === "FINISHED" || pachanga.status === "CANCELLED") {
-    return NextResponse.json(
-      { error: "No se puede modificar una pachanga finalizada o cancelada" },
-      { status: 400 },
-    );
+  if (isPachangaOver(pachanga)) {
+    return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
   }
 
   if (opening) {
@@ -404,11 +399,18 @@ export async function DELETE(
     return NextResponse.json({ error: "Solo el creador puede eliminar la pachanga" }, { status: 403 });
   }
 
+  // Una pachanga jugada es historia (stats de los jugadores): solo el admin
+  // puede borrarla, y sin avisar a nadie de una "cancelación".
+  const over = isPachangaOver(pachanga);
+  if (over && !isAdmin(userEmail)) {
+    return NextResponse.json({ error: PACHANGA_OVER_ERROR }, { status: 400 });
+  }
+
   // Notify participants before deleting
   const d = pachanga.date;
   const dayNames = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
   const timeStr = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  sendPushToParticipants(
+  if (!over) sendPushToParticipants(
     {
       title: "Pachanga cancelada",
       body: `${dayNames[d.getDay()]} ${d.getDate()} · ${timeStr}h · ${pachanga.court.name}`,

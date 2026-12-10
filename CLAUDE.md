@@ -343,6 +343,16 @@ Nadie descansa dos rondas seguidas. Verificado con 12/2/6, 21/3/8 y 80/20/40.
 - Tras editar, el cliente llama a `useSession().update()` y el callback `jwt` (trigger "update") recarga nombre, foto y género en el token.
 - **Ojo**: en `/perfil/editar` el perfil se carga una sola vez (`loadedRef`); si no, el `update()` tras subir la foto recargaba el formulario y pisaba lo no guardado.
 
+## Pachanga terminada = inmutable
+
+- Regla única en `src/lib/pachanga.ts`: `isPachangaOver(p)` = status FINISHED/CANCELLED **o** `date + duration <= ahora`.
+- Todos los endpoints que modifican una pachanga devuelven 400 (`PACHANGA_OVER_ERROR`) si ha terminado: PUT, PATCH, join POST/DELETE, guests, friends, participations DELETE. **Cualquier endpoint nuevo que mute una pachanga tiene que comprobarlo.**
+- DELETE: solo el admin puede borrar una terminada (y no se avisa de "cancelación").
+- El chat sigue abierto después del partido.
+- No se puede crear una pachanga con fecha pasada (margen de 5 min).
+- UI: badge "Terminada", aviso "Esta pachanga ya se ha jugado", sin botones de editar/gestionar/apuntarse.
+- Torneos: ya eran inmutables al FINALIZAR (resultados/rondas exigen IN_PROGRESS); también se bloqueó reactivar jugadores en FINISHED.
+
 ## Editar pachanga
 
 - Botón **"✏️ Editar pachanga"** en el detalle (organizador o admin) → modal `src/components/features/edit-pachanga-modal.tsx` → `PUT /api/pachangas/[id]`.
