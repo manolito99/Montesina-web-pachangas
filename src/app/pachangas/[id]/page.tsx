@@ -15,6 +15,8 @@ import { NeoCard } from "@/components/ui/neo-card";
 import { StatBox } from "@/components/ui/stat-box";
 import { ChatMessage } from "@/components/ui/chat-message";
 import { cn } from "@/lib/utils";
+import { isAdmin } from "@/lib/admin";
+import { EditPachangaModal } from "@/components/features/edit-pachanga-modal";
 
 /* ──────────────────────────────────────────────
    Types (match API response shape)
@@ -183,6 +185,7 @@ export default function PachangaDetailPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   // Chat state (lifted from ChatSection so the input/messages are shared
   // between the mobile and desktop renders of the section)
@@ -546,6 +549,11 @@ export default function PachangaDetailPage() {
   const plazasLibres = data.maxPlayers - confirmed.length;
   const avatarLabels = confirmed.map((p) => initial(pName(p)));
   const isOrganizer = currentUserId === data.organizerId;
+  const canEdit =
+    (isOrganizer || isAdmin(session?.user?.email)) &&
+    data.status !== "FINISHED" &&
+    data.status !== "CANCELLED" &&
+    new Date(data.date).getTime() + data.duration * 60_000 > Date.now();
   const canPost = isOrganizer || hasJoined;
 
   return (
@@ -591,6 +599,7 @@ export default function PachangaDetailPage() {
               isOrganizer={isOrganizer}
               onDelete={handleDelete}
               onConvertToMixed={handleConvertToMixed}
+              onEdit={canEdit ? () => setEditing(true) : undefined}
               onAddGuest={handleAddGuest}
               onAddFriend={handleAddFriend}
               onOpenPublic={handleOpenPublic}
@@ -640,6 +649,18 @@ export default function PachangaDetailPage() {
         </div>
       </main>
 
+      {editing && (
+        <EditPachangaModal
+          pachanga={data}
+          confirmedCount={confirmed.length}
+          onClose={() => setEditing(false)}
+          onSaved={async () => {
+            setEditing(false);
+            await fetchPachanga();
+          }}
+        />
+      )}
+
       <SiteFooter />
       <MobileTabs active="Pachangas" />
     </>
@@ -667,6 +688,7 @@ function MainContent({
   onAddGuest,
   onAddFriend,
   onOpenPublic,
+  onEdit,
   onRemoveParticipation,
 }: {
   data: PachangaData;
@@ -685,6 +707,7 @@ function MainContent({
   onAddGuest: (name: string) => Promise<boolean>;
   onAddFriend: (userId: string) => Promise<boolean>;
   onOpenPublic: () => void;
+  onEdit?: () => void;
   onRemoveParticipation: (participationId: string, name: string) => Promise<void>;
 }) {
   const dateDisplay = formatDateRange(data.date, data.duration);
@@ -804,6 +827,18 @@ function MainContent({
 
       {/* Share bar */}
       <ShareBar data={data} plazasLibres={plazasLibres} />
+
+      {/* Editar (organizador o admin) */}
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={actionLoading}
+          className="w-full rounded-lg border-[1.5px] border-ink bg-fill px-3 py-2 text-sm font-bold text-ink shadow-neo-sm hover:bg-paper-alt disabled:opacity-50 md:w-auto"
+        >
+          ✏️ Editar pachanga
+        </button>
+      )}
 
       {/* Organizer actions */}
       {isOrganizer && (

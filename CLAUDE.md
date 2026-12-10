@@ -100,7 +100,7 @@ src/
 │       ├── pachangas/
 │       │   ├── route.ts                    # GET (solo futuras, dividido activas/completas), POST crear (validación género)
 │       │   └── [id]/
-│       │       ├── route.ts                # GET detalle, DELETE eliminar (organizer/admin)
+│       │       ├── route.ts                # GET detalle, PUT editar datos, PATCH mixto/abrir, DELETE eliminar (organizer/admin)
 │       │       └── join/route.ts           # POST apuntarse (valida género), DELETE salir (notifica plaza libre)
 │       ├── torneos/
 │       │   ├── route.ts                    # GET listar, POST crear (acepta freeScoring, matchDurationMin, guests)
@@ -329,6 +329,14 @@ Nadie descansa dos rondas seguidas. Verificado con 12/2/6, 21/3/8 y 80/20/40.
 - Organizador y admin: gestionan jugadores, generan rondas, meten resultados, eliminan
 - Cualquier usuario: ver detalle, clasificación, rondas
 - Admin (`nolomanolo990@gmail.com`): override total — puede borrar/gestionar cualquier torneo en cualquier estado
+
+## Editar pachanga
+
+- Botón **"✏️ Editar pachanga"** en el detalle (organizador o admin) → modal `src/components/features/edit-pachanga-modal.tsx` → `PUT /api/pachangas/[id]`.
+- Editable: día, hora, duración, pista, nivel min/max, plazas (2/4), precio, notas. **La categoría no** (solo M/F → X vía PATCH).
+- El modal manda solo los campos cambiados. No se edita si está FINISHED/CANCELLED o ya terminó.
+- No se puede bajar plazas por debajo de los confirmados. Al subirlas, entra la lista de espera por orden (push "¡Tienes plaza!"); si estaba FULL y queda hueco y no es privada → push plaza libre.
+- Si cambia fecha/pista/duración → push "La pachanga ha cambiado" a los apuntados. Si cambia la fecha se resetea `reminderSentAt` para que el recordatorio vuelva a salir.
 
 ## Amigos y pachangas privadas
 
